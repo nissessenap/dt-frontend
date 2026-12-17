@@ -112,4 +112,11 @@ function apply(value) {
 :deep(.multiselect__tags) {
   height: auto;
 }
+
+/* vue-multiselect hides the input (inline style) once it loses focus, on mousedown on Apply;
+   the box would shrink and move Apply away before mouseup, losing the click. Keep it in place. */
+:deep(.multiselect__input) {
+  position: static !important;
+  width: 100% !important;
+}
 </style>
