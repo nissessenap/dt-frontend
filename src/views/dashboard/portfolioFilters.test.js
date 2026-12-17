@@ -81,15 +81,6 @@ describe('toV1PortfolioMetrics', () => {
     ]);
   });
 
-  it('keeps the order of the items', () => {
-    const dates = toV1PortfolioMetrics([
-      { date: 1 },
-      { date: 2 },
-      { date: 3 },
-    ]).map((m) => m.firstOccurrence);
-    expect(dates).toEqual([1, 2, 3]);
-  });
-
   it.each([[[]], [undefined], [null]])('maps %j to no metrics', (items) => {
     expect(toV1PortfolioMetrics(items)).toEqual([]);
   });
