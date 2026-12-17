@@ -13,7 +13,7 @@
         :field-label="$t('message.tags')"
         field-name="tag"
         icon="fa-tag"
-        :search="searchTags"
+        :search="(q) => searchNames($api.URL_TAG, q)"
         v-model="tagFilter"
         @dismiss="onFilterDismiss('tag')"
       />
@@ -23,7 +23,7 @@
         :field-label="$t('message.teams')"
         field-name="team"
         icon="fa-users"
-        :search="searchTeams"
+        :search="(q) => searchNames(`${$api.URL_TEAM}/visible`, q)"
         v-model="teamFilter"
         @dismiss="onFilterDismiss('team')"
       />
@@ -768,28 +768,15 @@ export default {
         this.$router.replace({ query }).catch(() => {});
       }
     },
-    async searchTags(searchText) {
+    async searchNames(path, searchText) {
       const { data } = await this.axios.get(
-        common.setQueryParams(`${this.$api.BASE_URL}/${this.$api.URL_TAG}`, {
+        common.setQueryParams(`${this.$api.BASE_URL}/${path}`, {
           searchText: searchText || null,
           pageNumber: 1,
           pageSize: SEARCH_RESULTS,
         }),
       );
-      return data.map((tag) => tag.name);
-    },
-    async searchTeams(searchText) {
-      const { data } = await this.axios.get(
-        common.setQueryParams(
-          `${this.$api.BASE_URL}/${this.$api.URL_TEAM}/visible`,
-          {
-            searchText: searchText || null,
-            pageNumber: 1,
-            pageSize: SEARCH_RESULTS,
-          },
-        ),
-      );
-      return data.map((team) => team.name);
+      return data.map((x) => x.name);
     },
     renderMetrics(metrics) {
       this.$refs.portfolioWidgetRow?.render(metrics);
@@ -951,9 +938,11 @@ export default {
         this.vulnerabilities,
         this.unassigned,
       );
-      this.lastMeasurement = metric.lastOccurrence
-        ? common.formatTimestamp(metric.lastOccurrence, true)
-        : '';
+      // Filtered metrics are daily buckets, so they have no measurement time.
+      this.lastMeasurement =
+        !this.isFiltered && metric.lastOccurrence
+          ? common.formatTimestamp(metric.lastOccurrence, true)
+          : '';
     },
     refreshMetrics() {
       let url = `${this.$api.BASE_URL}/${this.$api.URL_METRICS}/portfolio/refresh`;

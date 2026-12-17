@@ -1,15 +1,7 @@
 // The URL query uses the same names as the API, so a filtered dashboard
 // link reads like the request it makes, and like the project list's links.
 
-const toList = (value) => [
-  ...new Set(
-    [value]
-      .flat()
-      .filter((v) => typeof v === 'string')
-      .map((v) => v.trim())
-      .filter(Boolean),
-  ),
-];
+const toList = (value) => [value].flat().filter((s) => s?.trim());
 
 export function filtersFromQuery(query) {
   return {
@@ -22,8 +14,8 @@ export function filtersFromQuery(query) {
 // Returns only the filters that are set, so no filters gives an empty object.
 export function filterParams({ tags, teams, onlyLatest }) {
   const params = {};
-  if (tags?.length) params.tags_all = [...tags];
-  if (teams?.length) params.teams_any = [...teams];
+  if (tags?.length) params.tags_all = tags;
+  if (teams?.length) params.teams_any = teams;
   if (onlyLatest) params.is_latest = 'true';
   return params;
 }

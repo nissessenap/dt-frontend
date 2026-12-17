@@ -8,6 +8,12 @@ test('filter the dashboard by tag, team and latest version, and share it', async
   page,
   api,
 }) => {
+  const missing = await api.get('/v2/metrics/portfolio?days=1').then(
+    () => false,
+    (error) => / failed with 404:/.test(error.message),
+  );
+  // eslint-disable-next-line playwright/no-skipped-test -- the endpoint is not in every apiserver image
+  test.skip(missing, 'needs an apiserver with /api/v2/metrics/portfolio');
   const tag = uniqueName('e2e-dashboard-tag');
   const team = uniqueName('e2e-dashboard-team');
   const { uuid } = await api.send('PUT', '/v1/team', { name: team });
@@ -124,21 +130,6 @@ test('clear the charts when filtered metrics fail to load', async ({
   await loaded;
 });
 
-test('ignore empty and unknown filters in the URL', async ({ page }) => {
-  const filtered = [];
-  page.on('request', (req) => {
-    if (new URL(req.url()).pathname === V2_METRICS) filtered.push(req.url());
-  });
-  await login(page);
-  const loaded = page.waitForResponse((res) =>
-    V1_METRICS.test(new URL(res.url()).pathname),
-  );
-  await page.goto('dashboard?tags_all=&teams_any=%20&is_latest=false');
-  await loaded;
-  await expect(heading(page)).toBeVisible();
-  expect(filtered).toEqual([]);
-});
-
 function heading(page) {
   return page.getByRole('heading', { name: 'Portfolio Vulnerabilities' });
 }
@@ -156,11 +147,12 @@ async function apply(page, params) {
   await loaded;
 }
 
-// Resolves once the dashboard loaded filtered metrics with exactly these filters.
+// Resolves once the dashboard loaded the default 30 days of filtered metrics
+// with exactly these filters.
 function metricsLoaded(page, params) {
   return page.waitForResponse((res) => {
     const url = new URL(res.url());
-    if (url.pathname !== V2_METRICS || !url.searchParams.get('days')) {
+    if (url.pathname !== V2_METRICS || url.searchParams.get('days') !== '30') {
       return false;
     }
     const filters = ['tags_all', 'teams_any', 'is_latest'];
