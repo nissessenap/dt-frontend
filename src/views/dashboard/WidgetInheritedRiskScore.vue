@@ -95,7 +95,7 @@ export default {
           y: {
             display: false,
             min: 0,
-            max: Math.max.apply(Math, datasets[0].data) + 5,
+            max: Math.max(0, ...datasets[0].data) + 5,
           },
         },
         elements: {
