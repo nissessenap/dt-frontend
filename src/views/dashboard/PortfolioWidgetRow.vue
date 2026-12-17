@@ -96,12 +96,11 @@ export default {
   },
   methods: {
     render: function (metrics) {
-      this.portfolioVulnerabilities =
-        metrics[metrics.length - 1].vulnerabilities;
-      this.vulnerableProjects = metrics[metrics.length - 1].vulnerableProjects;
-      this.vulnerableComponents =
-        metrics[metrics.length - 1].vulnerableComponents;
-      this.inheritedRiskScore = metrics[metrics.length - 1].inheritedRiskScore;
+      const latest = metrics.at(-1) ?? {};
+      this.portfolioVulnerabilities = latest.vulnerabilities ?? 0;
+      this.vulnerableProjects = latest.vulnerableProjects ?? 0;
+      this.vulnerableComponents = latest.vulnerableComponents ?? 0;
+      this.inheritedRiskScore = latest.inheritedRiskScore ?? 0;
 
       this.$refs.widgetPortfolioVulnerabilities?.render(metrics);
       this.$refs.widgetPortfolioVulnerableProjects?.render(metrics);

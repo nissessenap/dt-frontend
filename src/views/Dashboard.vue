@@ -1,5 +1,40 @@
 <template>
   <div class="animated fadeIn" v-permission="'VIEW_PORTFOLIO'">
+    <filter-bar
+      class="mb-3"
+      :add-filter-options="addFilterOptions"
+      :active-filter-count="activeFilterCount"
+      @show-filter="showFilter"
+      @clear-all="clearAllFilters"
+    >
+      <search-multi-select-filter-pill
+        v-if="isFilterVisible('tag')"
+        ref="filter_tag"
+        :field-label="$t('message.tags')"
+        field-name="tag"
+        icon="fa-tag"
+        :search="searchTags"
+        v-model="tagFilter"
+        @dismiss="onFilterDismiss('tag')"
+      />
+      <search-multi-select-filter-pill
+        v-if="isFilterVisible('team')"
+        ref="filter_team"
+        :field-label="$t('message.teams')"
+        field-name="team"
+        icon="fa-users"
+        :search="searchTeams"
+        v-model="teamFilter"
+        @dismiss="onFilterDismiss('team')"
+      />
+      <boolean-filter-pill
+        v-if="isFilterVisible('onlyLatestVersion')"
+        :field-label="$t('message.only_latest')"
+        field-name="onlyLatestVersion"
+        icon="fa-bookmark"
+        v-model="onlyLatestVersion"
+      />
+    </filter-bar>
     <portfolio-widget-row ref="portfolioWidgetRow" />
     <b-card>
       <b-row>
@@ -597,11 +632,25 @@ import ChartPolicyViolationsState from './dashboard/ChartPolicyViolationsState.v
 import ChartPolicyViolationsClassification from './dashboard/ChartPolicyViolationsClassification.vue';
 import ChartComponentVulnerabilities from './dashboard/ChartComponentVulnerabilities.vue';
 import permissionsMixin from '../mixins/permissionsMixin';
+import filterPillsMixin from '../mixins/filterPillsMixin';
+import FilterBar from './components/FilterBar.vue';
+import BooleanFilterPill from './components/BooleanFilterPill.vue';
+import SearchMultiSelectFilterPill from './components/SearchMultiSelectFilterPill.vue';
+import {
+  filterParams,
+  filtersFromQuery,
+  toV1PortfolioMetrics,
+} from './dashboard/portfolioFilters';
+
+const SEARCH_RESULTS = 10;
 
 export default {
   name: 'dashboard',
-  mixins: [permissionsMixin],
+  mixins: [permissionsMixin, filterPillsMixin],
   components: {
+    FilterBar,
+    BooleanFilterPill,
+    SearchMultiSelectFilterPill,
     PortfolioWidgetRow,
     ChartPortfolioVulnerabilities,
     ChartProjectVulnerabilities,
@@ -612,7 +661,12 @@ export default {
     ChartComponentVulnerabilities,
   },
   data() {
+    const { tags, teams, onlyLatest } = filtersFromQuery(this.$route.query);
     return {
+      tagFilter: tags,
+      teamFilter: teams,
+      onlyLatestVersion: onlyLatest,
+      booleanFilters: ['onlyLatestVersion'],
       metricDays: localStorage.getItem('portfolioMetricDays') ?? 30,
       totalProjects: 0,
       vulnerableProjects: 0,
@@ -674,12 +728,83 @@ export default {
       ],
     };
   },
-  methods: {
-    extractStats(metrics) {
-      if (!metrics || metrics.length === 0) {
-        return;
+  computed: {
+    allFilterDefs() {
+      return [
+        { name: 'tag', label: this.$t('message.tags'), icon: 'fa-tag' },
+        { name: 'team', label: this.$t('message.teams'), icon: 'fa-users' },
+        {
+          name: 'onlyLatestVersion',
+          label: this.$t('message.only_latest'),
+          icon: 'fa-bookmark',
+        },
+      ];
+    },
+    filterParams() {
+      return filterParams({
+        tags: this.tagFilter,
+        teams: this.teamFilter,
+        onlyLatest: this.onlyLatestVersion,
+      });
+    },
+    isFiltered() {
+      return Object.keys(this.filterParams).length > 0;
+    },
+    metricsUrl() {
+      if (!this.isFiltered) {
+        return `${this.$api.BASE_URL}/${this.$api.URL_METRICS}/portfolio/${this.metricDays}/days`;
       }
-      let metric = metrics[metrics.length - 1]; //Use the most recent metric
+      return common.setQueryParams(
+        `${this.$api.BASE_URL}/${this.$api.URL_V2_METRICS}/portfolio`,
+        { days: this.metricDays, ...this.filterParams },
+      );
+    },
+  },
+  methods: {
+    // Called by filterPillsMixin whenever a filter changes.
+    refreshTable() {
+      const query = { ...this.filterParams };
+      if (!common.sameQueryParams(query, this.$route.query)) {
+        this.$router.replace({ query }).catch(() => {});
+      }
+    },
+    async searchTags(searchText) {
+      const { data } = await this.axios.get(
+        common.setQueryParams(`${this.$api.BASE_URL}/${this.$api.URL_TAG}`, {
+          searchText: searchText || null,
+          pageNumber: 1,
+          pageSize: SEARCH_RESULTS,
+        }),
+      );
+      return data.map((tag) => tag.name);
+    },
+    async searchTeams(searchText) {
+      const { data } = await this.axios.get(
+        common.setQueryParams(
+          `${this.$api.BASE_URL}/${this.$api.URL_TEAM}/visible`,
+          {
+            searchText: searchText || null,
+            pageNumber: 1,
+            pageSize: SEARCH_RESULTS,
+          },
+        ),
+      );
+      return data.map((team) => team.name);
+    },
+    renderMetrics(metrics) {
+      this.$refs.portfolioWidgetRow?.render(metrics);
+      this.$refs.chartPortfolioVulnerabilities?.render(metrics);
+      this.$refs.chartProjectVulnerabilities?.render(metrics);
+      this.$refs.chartAuditingFindingsProgress?.render(metrics);
+      this.$refs.chartAuditingViolationsProgress?.render(metrics);
+      this.$refs.chartPolicyViolationsState?.render(metrics);
+      this.$refs.chartPolicyViolationsClassification?.render(metrics);
+      this.$refs.chartComponentVulnerabilities?.render(metrics);
+      this.extractStats(metrics);
+    },
+    extractStats(metrics) {
+      // Without metrics every count reads 0.
+      const metric = metrics.at(-1) ?? {};
       this.totalProjects = common.valueWithDefault(metric.projects, '0');
       this.vulnerableProjects = common.valueWithDefault(
         metric.vulnerableProjects,
@@ -826,10 +951,9 @@ export default {
         this.vulnerabilities,
         this.unassigned,
       );
-      this.lastMeasurement = common.formatTimestamp(
-        metric.lastOccurrence,
-        true,
-      );
+      this.lastMeasurement = metric.lastOccurrence
+        ? common.formatTimestamp(metric.lastOccurrence, true)
+        : '';
     },
     refreshMetrics() {
       let url = `${this.$api.BASE_URL}/${this.$api.URL_METRICS}/portfolio/refresh`;
@@ -839,32 +963,44 @@ export default {
     },
   },
   watch: {
-    metricDays: {
+    metricDays(metricDays) {
+      localStorage.setItem('portfolioMetricDays', metricDays);
+    },
+    $route(newRoute, oldRoute) {
+      if (newRoute.path !== oldRoute.path) {
+        return;
+      }
+      const filters = filtersFromQuery(newRoute.query);
+      if (common.sameQueryParams(this.filterParams, filterParams(filters))) {
+        return;
+      }
+      this.tagFilter = filters.tags;
+      this.teamFilter = filters.teams;
+      this.onlyLatestVersion = filters.onlyLatest;
+    },
+    metricsUrl: {
       immediate: true,
-      async handler(metricDays) {
-        localStorage.setItem('portfolioMetricDays', metricDays);
+      async handler(url) {
         if (!this.isPermitted(this.PERMISSIONS.VIEW_PORTFOLIO)) {
           return;
         }
+        const filtered = this.isFiltered;
         const controller = new AbortController();
         onWatcherCleanup(() => controller.abort());
-        const url = `${this.$api.BASE_URL}/${this.$api.URL_METRICS}/portfolio/${metricDays}/days`;
         let response;
         try {
           response = await this.axios.get(url, { signal: controller.signal });
         } catch {
           // The global axios interceptor already reports failed requests.
+          // Clear the charts, so they don't show the previous filter's numbers.
+          if (!controller.signal.aborted) {
+            this.renderMetrics([]);
+          }
           return;
         }
-        this.$refs.portfolioWidgetRow?.render(response.data);
-        this.$refs.chartPortfolioVulnerabilities?.render(response.data);
-        this.$refs.chartProjectVulnerabilities?.render(response.data);
-        this.$refs.chartAuditingFindingsProgress?.render(response.data);
-        this.$refs.chartAuditingViolationsProgress?.render(response.data);
-        this.$refs.chartPolicyViolationsState?.render(response.data);
-        this.$refs.chartPolicyViolationsClassification?.render(response.data);
-        this.$refs.chartComponentVulnerabilities?.render(response.data);
-        this.extractStats(response.data);
+        this.renderMetrics(
+          filtered ? toV1PortfolioMetrics(response.data.items) : response.data,
+        );
       },
     },
   },
