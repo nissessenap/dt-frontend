@@ -107,4 +107,9 @@ function apply(value) {
 :deep(.multiselect__content-wrapper) {
   position: static;
 }
+
+/* The global style fixes the height for single selects; selected tags push the search input to a new line, so let it grow. */
+:deep(.multiselect__tags) {
+  height: auto;
+}
 </style>
