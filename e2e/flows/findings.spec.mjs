@@ -475,6 +475,43 @@ test('show a tooltip in a reloaded table', async ({ page }) => {
   await expect(percentile).toHaveAttribute('title', '90th percentile');
 });
 
+test('keep a tooltip only on the hovered row after a reload', async ({
+  page,
+}) => {
+  const { project } = seed();
+  await mockFindings(page);
+  await login(page);
+  await page.goto(`projects/${project.uuid}/findings`);
+  // Bootstrap keeps every tooltip instance and its element alive until disposed,
+  // so only the hovered element may have one.
+  const withTooltip = page.locator(
+    '[data-bs-original-title], [aria-describedby^="tooltip"]',
+  );
+  const percentiles = page.getByText('(P90)', { exact: true });
+  const tooltip = page.getByRole('tooltip');
+  const hoverEach = async () => {
+    for (const percentile of await percentiles.all()) {
+      await percentile.hover();
+      await expect(tooltip).toHaveText('90th percentile');
+      await expect(withTooltip).toHaveCount(1);
+      await page.getByRole('searchbox', { name: 'Search' }).hover();
+      await expect(tooltip).toHaveCount(0);
+      await expect(withTooltip).toHaveCount(0);
+    }
+  };
+  await expect(percentiles).toHaveCount(2);
+  await expect(withTooltip).toHaveCount(0);
+  await hoverEach();
+  const reloaded = page.waitForResponse('**/api/v1/finding/project/**');
+  await page.getByRole('button', { name: 'Refresh' }).click();
+  await reloaded;
+  await expect(
+    page.getByText('Loading, please wait').filter({ visible: true }),
+  ).toHaveCount(0);
+  await expect(withTooltip).toHaveCount(0);
+  await hoverEach();
+});
+
 test('remove a row while its tooltip fades out', async ({ page }) => {
   const { project, vulnId } = seed();
   await login(page);
