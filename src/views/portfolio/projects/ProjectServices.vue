@@ -20,7 +20,6 @@
 </template>
 
 <script>
-import $ from 'jquery';
 import common from '../../../shared/common';
 import SeverityProgressBar from '../../components/SeverityProgressBar.vue';
 import xssFilters from 'xss-filters';
@@ -110,7 +109,6 @@ export default {
       options: {
         onPostBody: () => {
           this.mountCells();
-          this.initializeTooltips();
         },
         search: true,
         showColumns: true,
@@ -172,9 +170,6 @@ export default {
     },
   },
   methods: {
-    initializeTooltips: function () {
-      $('[data-bs-toggle="tooltip"]').tooltip();
-    },
     tableLoaded: function () {
       loadUserPreferencesForBootstrapTable(
         this,

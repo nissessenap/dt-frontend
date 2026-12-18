@@ -447,6 +447,63 @@ test('show the EPSS score of a finding', async ({ page }) => {
   await expect(page.getByRole('tooltip')).toHaveText('90th percentile');
 });
 
+test('show a tooltip in a reloaded table', async ({ page }) => {
+  const { project, vulnId } = seed();
+  await login(page);
+  await page.goto(`projects/${project.uuid}/findings`);
+  await search(page, vulnId);
+  const percentile = page
+    .getByRole('row')
+    .filter({ hasText: vulnId })
+    .getByText('(P90)', { exact: true });
+  const tooltip = page.getByRole('tooltip');
+  await percentile.hover();
+  await expect(tooltip).toHaveText('90th percentile');
+  await page.getByRole('searchbox', { name: 'Search' }).hover();
+  await expect(tooltip).toBeHidden();
+  await expect(percentile).toHaveAttribute('title', '90th percentile');
+  const reloaded = page.waitForResponse('**/api/v1/finding/project/**');
+  await page.getByRole('button', { name: 'Refresh' }).click();
+  await reloaded;
+  await expect(
+    page.getByText('Loading, please wait').filter({ visible: true }),
+  ).toHaveCount(0);
+  await percentile.hover();
+  await expect(tooltip).toHaveText('90th percentile');
+  await page.getByRole('searchbox', { name: 'Search' }).hover();
+  await expect(tooltip).toBeHidden();
+  await expect(percentile).toHaveAttribute('title', '90th percentile');
+});
+
+test('remove a row while its tooltip fades out', async ({ page }) => {
+  const { project, vulnId } = seed();
+  await login(page);
+  await page.goto(`projects/${project.uuid}/findings`);
+  await search(page, vulnId);
+  const percentile = page
+    .getByRole('row')
+    .filter({ hasText: vulnId })
+    .getByText('(P90)', { exact: true });
+  const tooltip = page.getByRole('tooltip');
+  await percentile.hover();
+  await expect(tooltip).toHaveText('90th percentile');
+  await percentile.evaluate(async (element) => {
+    element.dispatchEvent(
+      new MouseEvent('mouseout', {
+        bubbles: true,
+        relatedTarget: document.body,
+      }),
+    );
+    while (document.querySelector('.tooltip.show')) {
+      await new Promise(requestAnimationFrame);
+    }
+    element.closest('tr').remove();
+    document.body.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  });
+  await expect(tooltip).toHaveCount(0);
+});
+
 test('keep findings at or above a minimum EPSS score', async ({ page }) => {
   const { project, vulnId } = seed();
   await login(page);

@@ -3,7 +3,6 @@ import 'bootstrap-table/dist/bootstrap-table.min.css';
 import './jquery.js';
 import $ from 'jquery';
 import Dropdown from 'bootstrap/js/src/dropdown.js';
-import 'bootstrap/js/src/tooltip.js';
 import EventHandler from 'bootstrap/js/src/dom/event-handler.js';
 import 'jquery-treegrid/js/jquery.treegrid.min.js';
 import 'bootstrap-table/dist/bootstrap-table.js';
@@ -11,6 +10,7 @@ import 'bootstrap-table/dist/extensions/treegrid/bootstrap-table-treegrid.min.js
 import 'bootstrap-table/dist/extensions/defer-url/bootstrap-table-defer-url.js';
 import BootstrapTable from 'bootstrap-table/dist/bootstrap-table-vue.js';
 import { handleTableLoadError } from '@/shared/utils';
+import { installDelegatedTooltips } from '@/shared/delegatedTooltips.js';
 import xssFilters from 'xss-filters';
 
 // Bootstrap's key handler throws on BootstrapVueNext's menus, which have no Bootstrap toggle.
@@ -30,6 +30,8 @@ EventHandler.on(
     }
   },
 );
+
+installDelegatedTooltips();
 
 $.fn.bootstrapTable.defaults.iconsPrefix = 'fa';
 $.fn.bootstrapTable.defaults.buttonsClass = 'outline-secondary';
