@@ -483,9 +483,9 @@ test('keep a tooltip only on the hovered row after a reload', async ({
   await login(page);
   await page.goto(`projects/${project.uuid}/findings`);
   // Bootstrap keeps every tooltip instance and its element alive until disposed,
-  // so only the hovered element may have one.
+  // so only the hovered element may have one. It moves the title while it has one.
   const withTooltip = page.locator(
-    '[data-bs-original-title], [aria-describedby^="tooltip"]',
+    '[data-bs-original-title]:not([title]), [aria-describedby^="tooltip"]',
   );
   const percentiles = page.getByText('(P90)', { exact: true });
   const tooltip = page.getByRole('tooltip');
