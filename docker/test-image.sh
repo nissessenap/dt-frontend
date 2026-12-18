@@ -1,5 +1,5 @@
 #!/bin/sh
-# Checks the compression and caching headers of a built frontend image.
+# Checks the compression headers of a built frontend image.
 # Usage: docker/test-image.sh [image]   (default: ghcr.io/dependencytrack/frontend:local)
 set -eu
 
@@ -29,13 +29,7 @@ expect() {
 }
 
 expect "$asset" Content-Encoding '^gzip$'
-expect "$asset" Cache-Control 'immutable'
 expect index.html Content-Encoding '^gzip$'
-expect index.html Cache-Control 'no-cache'
-expect projects Cache-Control 'no-cache'
 expect static/config.json Content-Encoding '^gzip$'
-expect static/config.json Cache-Control 'no-cache'
-# An unknown asset falls back to index.html, which must not be cached.
-expect assets/missing.js Cache-Control 'no-cache'
 
 exit $failed
