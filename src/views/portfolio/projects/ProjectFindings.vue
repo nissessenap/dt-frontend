@@ -67,7 +67,6 @@
 </template>
 
 <script>
-import $ from 'jquery';
 import xssFilters from 'xss-filters';
 
 import common from '@/shared/common';
@@ -357,7 +356,6 @@ export default {
             : {},
         onPostBody: () => {
           this.mountCells();
-          this.initializeTooltips();
         },
         search: true,
         showColumns: true,
@@ -492,11 +490,6 @@ export default {
       if (localStorage) {
         localStorage.setItem(key, value.toString());
       }
-    },
-    initializeTooltips: function () {
-      $('[data-bs-toggle="tooltip"]').tooltip({
-        trigger: 'hover',
-      });
     },
   },
   computed: {

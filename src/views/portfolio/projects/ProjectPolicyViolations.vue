@@ -57,7 +57,6 @@ import xssFilters from 'xss-filters';
 import { componentCell } from '@/shared/tableCells';
 import PolicyViolationDetails from './PolicyViolationDetails.vue';
 import AuditDrawer from '../../components/AuditDrawer.vue';
-import $ from 'jquery';
 import { loadUserPreferencesForBootstrapTable } from '@/shared/utils';
 
 export default {
@@ -194,7 +193,6 @@ export default {
           res.total = xhr.getResponseHeader('X-Total-Count');
           return res;
         },
-        onPostBody: this.initializeTooltips,
         onPageChange: (_number, size) => {
           if (localStorage) {
             localStorage.setItem(
@@ -285,11 +283,6 @@ export default {
         'ProjectPolicyViolations',
         this.$refs.table.columns,
       );
-    },
-    initializeTooltips: function () {
-      $('[data-bs-toggle="tooltip"]').tooltip({
-        trigger: 'hover',
-      });
     },
   },
   computed: {

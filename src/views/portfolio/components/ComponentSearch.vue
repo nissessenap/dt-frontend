@@ -105,7 +105,6 @@
 </template>
 
 <script>
-import $ from 'jquery';
 import common from '../../../shared/common';
 import bootstrapTableMixin from '../../../mixins/bootstrapTableMixin';
 import permissionsMixin from '../../../mixins/permissionsMixin';
@@ -274,11 +273,6 @@ export default {
     },
     onVisibleColumns(fields) {
       this.visibleColumns = fields;
-    },
-    initializeTooltips() {
-      $('[data-bs-toggle="tooltip"]').tooltip({
-        trigger: 'hover',
-      });
     },
     syncQueryParams() {
       const query = this.buildUrlQueryParams();
@@ -569,7 +563,6 @@ export default {
         customSort: () => {},
         onPostBody: () => {
           this.mountCells();
-          this.initializeTooltips();
         },
         onSort: (name, order) => {
           this.sortBy = name;

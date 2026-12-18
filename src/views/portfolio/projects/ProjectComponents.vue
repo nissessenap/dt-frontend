@@ -93,7 +93,6 @@ import ModalLinkCell from '@/views/components/ModalLinkCell.vue';
 import TokenPaginatedTable from '@/views/components/TokenPaginatedTable.vue';
 import FilterBar from '@/views/components/FilterBar.vue';
 import BooleanFilterPill from '@/views/components/BooleanFilterPill.vue';
-import $ from 'jquery';
 import xssFilters from 'xss-filters';
 import { componentCell } from '@/shared/tableCells';
 import permissionsMixin from '../../../mixins/permissionsMixin';
@@ -187,7 +186,6 @@ export default {
         queryParams: () => ({}),
         onPostBody: () => {
           this.mountCells();
-          this.initializeTooltips();
           // Reloading a page rebuilds the rows, dropping any selection.
           this.updateSelectionCount();
         },
@@ -436,11 +434,6 @@ export default {
           },
         },
       ];
-    },
-    initializeTooltips() {
-      $('[data-bs-toggle="tooltip"]').tooltip({
-        trigger: 'hover',
-      });
     },
     onVisibleColumns(fields) {
       this.visibleColumns = fields;

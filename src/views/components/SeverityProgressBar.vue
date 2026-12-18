@@ -14,7 +14,7 @@
     </b-progress>
   </span>
   <span v-else class="progress">
-    <b-tooltip placement="left" noninteractive>
+    <b-tooltip placement="left" noninteractive lazy>
       <template #target>
         <span class="table-progress">
           <b-progress
